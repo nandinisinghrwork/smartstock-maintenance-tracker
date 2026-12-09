@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartStock & Maintenance Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; background:#f8fafc; }
+    .transition-all-200 { transition: all .2s ease-in-out; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-100">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6">Are you sure?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-blue-600 p-2.5 rounded-xl shadow-inner flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        </div>
+        <div><h1 class="text-lg sm:text-xl font-bold">SmartStock & Maintenance Tracker</h1><p class="text-xs text-slate-400">Industrial Spare Parts & Predictive Check Dashboard</p></div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="export-csv-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm">Export CSV</button>
+        <button id="reset-demo-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Reset Demo Data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <section aria-label="Key Performance Indicators" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-sm text-slate-500">Total Tracked Items</p><p id="kpi-total" class="text-3xl font-bold mt-1">0</p></div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-sm text-slate-500">Low Stock Alerts</p><p id="kpi-low-stock" class="text-3xl font-bold text-amber-600 mt-1">0</p></div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-sm text-slate-500">Maintenance Overdue</p><p id="kpi-overdue" class="text-3xl font-bold text-rose-600 mt-1">0</p></div>
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm"><p class="text-sm text-slate-500">Optimal Status</p><p id="kpi-optimal" class="text-3xl font-bold text-emerald-600 mt-1">0</p></div>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <button id="toggle-form-btn" type="button" class="w-full px-5 py-4 flex items-center justify-between bg-slate-50 hover:bg-slate-100 text-left">
+        <h2 class="text-base font-bold">+ Add New Spare Part or Equipment</h2>
+        <svg id="toggle-form-icon" class="w-5 h-5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+      </button>
+      <form id="add-item-form" class="p-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
+        <div class="sm:col-span-2 lg:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1.5">PART / EQUIPMENT NAME *</label><input id="item-name" required placeholder="e.g., SKF 6205 Ball Bearing" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">CATEGORY</label><select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"><option>Mechanical Spare</option><option>Electronics</option><option>Consumables</option><option>Machinery</option></select></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">CURRENT STOCK *</label><input id="item-qty" type="number" min="0" required placeholder="15" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">MIN THRESHOLD *</label><input id="item-threshold" type="number" min="0" required placeholder="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+        <div><label class="block text-xs font-semibold text-slate-600 mb-1.5">NEXT CHECK DATE *</label><input id="item-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>
+        <div class="sm:col-span-2 lg:col-span-6 flex justify-end"><button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">+ Add to Inventory</button></div>
+      </form>
+    </section>
+
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row gap-3">
+        <input id="search-input" placeholder="Search part name or ID..." class="w-full md:flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <div class="flex gap-3">
+          <select id="filter-category" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"><option value="ALL">All Categories</option><option>Mechanical Spare</option><option>Electronics</option><option>Consumables</option><option>Machinery</option></select>
+          <select id="filter-status" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"><option value="ALL">All Statuses</option><option value="CRITICAL">Critical / Overdue</option><option value="LOW">Low Stock Warning</option><option value="OPTIMAL">Optimal / Healthy</option></select>
+        </div>
+      </div>
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left"><thead><tr class="bg-slate-50 border-b text-xs text-slate-500 uppercase"><th class="py-3.5 px-5">Item / Equipment</th><th class="px-4">Category</th><th class="px-4 text-center">Stock Level (Min)</th><th class="px-4">Status</th><th class="px-4">Next Maintenance</th><th class="px-5 text-right">Actions</th></tr></thead><tbody id="desktop-table-body" class="divide-y divide-slate-100 text-sm"></tbody></table>
+      </div>
+      <div id="mobile-cards-container" class="md:hidden divide-y divide-slate-100"></div>
+      <div id="empty-state" class="hidden py-12 text-center"><h3 class="font-bold">No matching equipment or parts found</h3><p class="text-xs text-slate-500 mt-1">Try adjusting your search or filters.</p></div>
+    </section>
+  </main>
+
+<script>
+const STORAGE_KEY='smartstock_industrial_inventory_v1';
+function getRelativeDate(days){const d=new Date();d.setDate(d.getDate()+days);return d.toISOString().split('T')[0]}
+const DEFAULT_ITEMS=[
+{id:'PART-101',name:'SKF 6205 Deep Groove Ball Bearing',category:'Mechanical Spare',qty:24,threshold:10,nextMaintenance:getRelativeDate(18)},
+{id:'PART-102',name:'ISO VG 46 Hydraulic Oil (20L Drum)',category:'Consumables',qty:3,threshold:5,nextMaintenance:getRelativeDate(12)},
+{id:'PART-103',name:'CNC Spindle Coolant Pump (0.5 HP)',category:'Machinery',qty:2,threshold:2,nextMaintenance:getRelativeDate(-3)},
+{id:'PART-104',name:'Inductive Proximity Sensor (M12 NPN)',category:'Electronics',qty:4,threshold:6,nextMaintenance:getRelativeDate(25)},
+{id:'PART-105',name:'Gates A42 Industrial V-Belt Drive',category:'Mechanical Spare',qty:14,threshold:5,nextMaintenance:getRelativeDate(30)}];
+let inventory=[];
+const $=id=>document.getElementById(id);
+const desktopTableBody=$('desktop-table-body'),mobileCards=$('mobile-cards-container'),emptyState=$('empty-state');
+
+function showToast(message,type='info'){const colors={success:'bg-emerald-600',warning:'bg-amber-600',danger:'bg-rose-600',info:'bg-slate-800'};const el=document.createElement('div');el.className=colors[type]+' text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all duration-300';el.textContent=message;$('toast-container').appendChild(el);setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),300)},3000)}
+function showConfirmDialog(title,message,onConfirm){$('confirm-title').textContent=title;$('confirm-message').textContent=message;const modal=$('confirm-modal');modal.classList.remove('hidden');modal.classList.add('flex');const cleanup=()=>{modal.classList.add('hidden');modal.classList.remove('flex');$('confirm-ok-btn').onclick=null;$('confirm-cancel-btn').onclick=null};$('confirm-cancel-btn').onclick=cleanup;$('confirm-ok-btn').onclick=()=>{cleanup();onConfirm()}}
+function saveInventory(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(inventory))}catch(e){showToast('Unable to save changes locally','danger')}}
+function loadInventory(){try{const stored=localStorage.getItem(STORAGE_KEY);inventory=stored?JSON.parse(stored):structuredClone(DEFAULT_ITEMS);if(!stored)saveInventory()}catch(e){inventory=structuredClone(DEFAULT_ITEMS)}}
+function evaluateItemStatus(item){const today=new Date();today.setHours(0,0,0,0);const date=new Date(item.nextMaintenance+'T00:00:00');const overdue=date<today,low=item.qty<=item.threshold,out=item.qty===0;if(overdue||out)return{code:'CRITICAL',label:out?'Out of Stock':'Maintenance Overdue',badge:'bg-rose-100 text-rose-800 border-rose-200',dot:'bg-rose-500',low,overdue};if(low)return{code:'LOW',label:'Low Stock Alert',badge:'bg-amber-100 text-amber-800 border-amber-200',dot:'bg-amber-500',low:true,overdue:false};return{code:'OPTIMAL',label:'Optimal',badge:'bg-emerald-100 text-emerald-800 border-emerald-200',dot:'bg-emerald-500',low:false,overdue:false}}
+function formatDate(s){if(!s)return'N/A';const [y,m,d]=s.split('-');return new Date(+y,+m-1,+d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function escapeHTML(s){const d=document.createElement('div');d.textContent=String(s);return d.innerHTML}
+function updateKPIs(){let low=0,overdue=0,optimal=0;inventory.forEach(i=>{const s=evaluateItemStatus(i);if(s.low)low++;if(s.overdue)overdue++;if(s.code==='OPTIMAL')optimal++});$('kpi-total').textContent=inventory.length;$('kpi-low-stock').textContent=low;$('kpi-overdue').textContent=overdue;$('kpi-optimal').textContent=optimal}
+function renderApp(){updateKPIs();const query=$('search-input').value.trim().toLowerCase(),cat=$('filter-category').value,status=$('filter-status').value;const items=inventory.filter(i=>{const s=evaluateItemStatus(i);return(i.name.toLowerCase().includes(query)||i.id.toLowerCase().includes(query))&&(cat==='ALL'||i.category===cat)&&(status==='ALL'||s.code===status)});desktopTableBody.innerHTML='';mobileCards.innerHTML='';emptyState.classList.toggle('hidden',items.length!==0);items.forEach(item=>{const s=evaluateItemStatus(item),date=formatDate(item.nextMaintenance);const tr=document.createElement('tr');tr.className='hover:bg-slate-50';tr.innerHTML=`<td class="py-3.5 px-5"><div class="font-semibold">${escapeHTML(item.name)}</div><div class="text-xs text-slate-400 font-mono">${escapeHTML(item.id)}</div></td><td class="px-4"><span class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs">${escapeHTML(item.category)}</span></td><td class="px-4 text-center"><button onclick="adjustStock('${item.id}',-1)" class="w-8 h-8 border rounded-lg">−</button> <strong>${item.qty}</strong> <button onclick="adjustStock('${item.id}',1)" class="w-8 h-8 border rounded-lg">+</button><span class="text-xs text-slate-400 block">Min: ${item.threshold}</span></td><td class="px-4"><span class="inline-flex px-3 py-1 rounded-full text-xs font-semibold border ${s.badge}"><span class="w-1.5 h-1.5 rounded-full ${s.dot} mr-1.5"></span>${s.label}</span></td><td class="px-4"><span class="${s.overdue?'text-rose-600 font-semibold':''}">${date}</span> <button onclick="logMaintenance('${item.id}')" class="ml-2 text-xs px-2 py-1 rounded bg-blue-50 text-blue-600">Service ✓</button></td><td class="px-5 text-right"><button onclick="deleteItem('${item.id}')" class="p-2 text-rose-600">Delete</button></td>`;desktopTableBody.appendChild(tr);const card=document.createElement('div');card.className='p-4 space-y-3';card.innerHTML=`<div class="flex justify-between gap-3"><div><div class="text-[11px] text-slate-400">${escapeHTML(item.id)} • ${escapeHTML(item.category)}</div><h3 class="font-bold">${escapeHTML(item.name)}</h3></div><span class="px-2 py-1 rounded-full text-xs border ${s.badge}">${s.label}</span></div><div class="flex items-center justify-between"><div class="flex items-center gap-2"><button onclick="adjustStock('${item.id}',-1)" class="w-9 h-9 border rounded-lg">−</button><strong>${item.qty}</strong><button onclick="adjustStock('${item.id}',1)" class="w-9 h-9 border rounded-lg">+</button></div><div class="flex gap-2"><button onclick="logMaintenance('${item.id}')" class="px-3 py-2 rounded-xl bg-blue-50 text-blue-700 text-xs">Service ✓</button><button onclick="deleteItem('${item.id}')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs">Delete</button></div></div><div class="text-xs text-slate-500 flex justify-between"><span>Next Maintenance Check:</span><strong class="${s.overdue?'text-rose-600':''}">${date}</strong></div>`;mobileCards.appendChild(card)})}
+window.adjustStock=(id,delta)=>{const item=inventory.find(i=>i.id===id);if(!item)return;if(item.qty+delta<0){showToast('Stock quantity cannot be negative','warning');return}item.qty+=delta;saveInventory();renderApp()};
+window.logMaintenance=id=>{const item=inventory.find(i=>i.id===id);if(!item)return;item.nextMaintenance=getRelativeDate(30);saveInventory();renderApp();showToast(`Maintenance logged for ${item.name}`,'success')};
+window.deleteItem=id=>{const item=inventory.find(i=>i.id===id);if(!item)return;showConfirmDialog('Remove Item?',`Delete "${item.name}" from inventory?`,()=>{inventory=inventory.filter(i=>i.id!==id);saveInventory();renderApp();showToast('Item removed','info')})};
+$('add-item-form').addEventListener('submit',e=>{e.preventDefault();const item={id:'PART-'+Math.floor(100+Math.random()*900),name:$('item-name').value.trim(),category:$('item-category').value,qty:parseInt($('item-qty').value,10)||0,threshold:parseInt($('item-threshold').value,10)||0,nextMaintenance:$('item-date').value};inventory.unshift(item);saveInventory();renderApp();e.target.reset();$('item-date').value=getRelativeDate(30);showToast(`Added "${item.name}" to inventory`,'success')});
+$('export-csv-btn').addEventListener('click',()=>{if(!inventory.length){showToast('No inventory items to export','warning');return}const headers=['Part ID','Item Name','Category','Current Stock','Min Threshold','Status','Next Maintenance Date'];const rows=inventory.map(i=>[`"${i.id}"`,`"${i.name.replace(/"/g,'""')}"`,`"${i.category}"`,i.qty,i.threshold,`"${evaluateItemStatus(i).label}"`,`"${i.nextMaintenance}"`].join(','));const blob=new Blob([[headers.join(','),...rows].join('\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`SmartStock_Report_${new Date().toISOString().split('T')[0]}.csv`;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);showToast('CSV report downloaded','success')});
+$('reset-demo-btn').addEventListener('click',()=>showConfirmDialog('Reset Demo Data?','Replace your current list with the 5 default items?',()=>{inventory=structuredClone(DEFAULT_ITEMS);saveInventory();$('search-input').value='';$('filter-category').value='ALL';$('filter-status').value='ALL';renderApp();showToast('Demo data restored','info')}));
+$('toggle-form-btn').addEventListener('click',()=>{$('add-item-form').classList.toggle('hidden');$('toggle-form-icon').classList.toggle('rotate-180')});
+$('search-input').addEventListener('input',renderApp);$('filter-category').addEventListener('change',renderApp);$('filter-status').addEventListener('change',renderApp);
+window.addEventListener('DOMContentLoaded',()=>{$('item-date').value=getRelativeDate(30);loadInventory();renderApp()});
+</script>
+</body>
+</html>
